@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell
+    x:Class="Moodly_2V.AppShell"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:local="clr-namespace:Moodly_2V"
+    xmlns:controls="clr-namespace:Moodly_2V.Controls"
+    Title="Moodly"
+    Shell.FlyoutBehavior="Disabled"
+    Shell.NavBarIsVisible="False">
+
+    <!-- Per-page FloatingNavBar is used instead of Shell tabs; NavBar hidden to avoid double titles. -->
+
+    <ShellContent ContentTemplate="{DataTemplate local:MainPage}" Route="main" />
+    <ShellContent ContentTemplate="{DataTemplate local:Pages.EntriesPage}" Route="entries" />
+    <ShellContent ContentTemplate="{DataTemplate local:Pages.BotPage}" Route="bot" />
+    <ShellContent ContentTemplate="{DataTemplate local:Pages.SettingsPage}" Route="settings" />
+
+</Shell>

@@ -1,0 +1,31 @@
+# Build output
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.suo
+
+# IDE
+.vs/
+.vscode/
+.idea/
+
+# NuGet
+*.nupkg
+packages/
+
+# MAUI / platform artifacts
+*.db
+*.db-shm
+*.db-wal
+AppPackages/
+Generated\ Files/
+Resources/Raw/AboutAssets.txt
+
+# Local runtime data
+startup-error.log
+
+# OS
+Thumbs.db
+.DS_Store

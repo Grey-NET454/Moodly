@@ -1,0 +1,142 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:Moodly_2V.Controls"
+             xmlns:loc="clr-namespace:Moodly_2V.Services.Localization"
+             x:Class="Moodly_2V.MainPage">
+    <!-- Content capped at 520 so panels stay neat on wide windows -->
+    <Grid x:Name="RootGrid">
+        <ScrollView Padding="20,16,20,120">
+            <VerticalStackLayout x:Name="ContentArea" Spacing="16" HorizontalOptions="Center" MaximumWidthRequest="520">
+
+                <!-- Header: greeting + avatar -->
+                <Grid x:Name="HeaderRow" ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                    <VerticalStackLayout Spacing="2">
+                        <Label x:Name="GreetingLabel" Text="{loc:Tr greet_day}" FontSize="22" FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light=#1A1A2E, Dark=#EEF2F7}" />
+                        <Label x:Name="DateLabel" Text="" FontSize="13"
+                               TextColor="{AppThemeBinding Light=#667085, Dark=#94A3B8}" />
+                    </VerticalStackLayout>
+                    <Border x:Name="AvatarBorder" WidthRequest="42" HeightRequest="42" StrokeThickness="0"
+                            StrokeShape="RoundRectangle 16" Background="{AppThemeBinding Light=#6C63FF, Dark=#6C63FF}"
+                            HorizontalOptions="End">
+                        <Label x:Name="AvatarLetter" Text="M" HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                               FontSize="18" FontAttributes="Bold" TextColor="White" />
+                    </Border>
+                </Grid>
+
+                <!-- Mood Selector Card -->
+                <Border x:Name="MoodCard" Padding="18"
+                        Background="{AppThemeBinding Light=#FFFFFF, Dark=#151B2B}"
+                        StrokeThickness="1" StrokeShape="RoundRectangle 20"
+                        Stroke="{AppThemeBinding Light=#E6E8F0, Dark=#262F44}">
+                    <Border.Shadow>
+                        <Shadow Brush="#000000" Offset="0,6" Radius="20" Opacity="{AppThemeBinding Light=0.05, Dark=0.2}" />
+                    </Border.Shadow>
+                    <VerticalStackLayout Spacing="14">
+                        <Label Text="{loc:Tr how_are_you_today}" FontSize="17" FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light=#1A1A2E, Dark=#EEF2F7}" />
+
+                        <!-- Emoji row -->
+                        <HorizontalStackLayout x:Name="MoodRow" Spacing="8" HorizontalOptions="Center">
+                            <Button Text="😄" Clicked="MoodButton_Clicked" WidthRequest="44" HeightRequest="44" Padding="0"
+                                    FontSize="22" CornerRadius="16"
+                                    TextColor="{AppThemeBinding Light=#1A1A2E, Dark=#EEF2F7}" />
+                            <Button Text="😁" Clicked="MoodButton_Clicked" WidthRequest="44" HeightRequest="44" Padding="0"
+                                    FontSize="22" CornerRadius="16"
+                                    TextColor="{AppThemeBinding Light=#1A1A2E, Dark=#EEF2F7}" />
+                            <Button Text="🙂" Clicked="MoodButton_Clicked" WidthRequest="44" HeightRequest="44" Padding="0"
+                                    FontSize="22" CornerRadius="16"
+                                    TextColor="{AppThemeBinding Light=#1A1A2E, Dark=#EEF2F7}" />
+                            <Button Text="😐" Clicked="MoodButton_Clicked" WidthRequest="44" HeightRequest="44" Padding="0"
+                                    FontSize="22" CornerRadius="16"
+                                    TextColor="{AppThemeBinding Light=#1A1A2E, Dark=#EEF2F7}" />
+                            <Button Text="😕" Clicked="MoodButton_Clicked" WidthRequest="44" HeightRequest="44" Padding="0"
+                                    FontSize="22" CornerRadius="16"
+                                    TextColor="{AppThemeBinding Light=#1A1A2E, Dark=#EEF2F7}" />
+                            <Button Text="😔" Clicked="MoodButton_Clicked" WidthRequest="44" HeightRequest="44" Padding="0"
+                                    FontSize="22" CornerRadius="16"
+                                    TextColor="{AppThemeBinding Light=#1A1A2E, Dark=#EEF2F7}" />
+                            <Button Text="😢" Clicked="MoodButton_Clicked" WidthRequest="44" HeightRequest="44" Padding="0"
+                                    FontSize="22" CornerRadius="16"
+                                    TextColor="{AppThemeBinding Light=#1A1A2E, Dark=#EEF2F7}" />
+                            <Button Text="😴" Clicked="MoodButton_Clicked" WidthRequest="44" HeightRequest="44" Padding="0"
+                                    FontSize="22" CornerRadius="16"
+                                    TextColor="{AppThemeBinding Light=#1A1A2E, Dark=#EEF2F7}" />
+                        </HorizontalStackLayout>
+
+                        <!-- Note Editor -->
+                        <Border Background="{AppThemeBinding Light=#F4F5FA, Dark=#0F1620}"
+                                StrokeThickness="0" Padding="12">
+                            <Editor x:Name="NoteEditor"
+                                    HeightRequest="90"
+                                    Placeholder="{loc:Tr what_happened}"
+                                    PlaceholderColor="{AppThemeBinding Light=#98A2B3, Dark=#64748B}"
+                                    TextColor="{AppThemeBinding Light=#1F2937, Dark=#F3F7FB}"
+                                    BackgroundColor="Transparent" />
+                        </Border>
+
+                        <!-- Photo preview (hidden until a photo is picked) -->
+                        <Grid x:Name="PhotoPreviewGrid" IsVisible="False" VerticalOptions="Start">
+                            <Border BackgroundColor="{AppThemeBinding Light=#1A1A2E, Dark=#0B0F19}"
+                                    StrokeThickness="0" StrokeShape="RoundRectangle 16" HeightRequest="140" Margin="0">
+                                <Image x:Name="PhotoPreview" Aspect="AspectFill" />
+                            </Border>
+                            <Button x:Name="RemovePhotoBtn" Text="✕"
+                                    Clicked="RemovePhoto_Clicked"
+                                    WidthRequest="28" HeightRequest="28" CornerRadius="10"
+                                    BackgroundColor="#00000080" TextColor="White"
+                                    FontSize="12" Padding="0"
+                                    HorizontalOptions="End" VerticalOptions="Start" Margin="0,0,6,0" />
+                        </Grid>
+
+                        <!-- Action Buttons -->
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <Button x:Name="PhotoLabel"
+                                    Text="{loc:Tr add_photo}"
+                                    Clicked="AddPhoto_Clicked"
+                                    BackgroundColor="{AppThemeBinding Light=#F1F2F8, Dark=#1E2638}"
+                                    TextColor="{AppThemeBinding Light=#1A1A2E, Dark=#EEF2F7}"
+                                    CornerRadius="14"
+                                    Padding="14,10"
+                                    FontAttributes="Bold" FontSize="14" />
+                            <Button x:Name="SaveBtn" Text="{loc:Tr save}"
+                                    Clicked="SaveEntry_Clicked"
+                                    Grid.Column="1"
+                                    BackgroundColor="{AppThemeBinding Light=#6C63FF, Dark=#6C63FF}"
+                                    TextColor="White"
+                                    CornerRadius="14"
+                                    Padding="22,10"
+                                    FontAttributes="Bold" FontSize="14" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Last entry card (real data) -->
+                <Border x:Name="LastEntryCard" Padding="14"
+                        Background="{AppThemeBinding Light=#FFFFFF, Dark=#151B2B}"
+                        StrokeThickness="1" StrokeShape="RoundRectangle 18"
+                        Stroke="{AppThemeBinding Light=#E6E8F0, Dark=#262F44}"
+                        IsVisible="False">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="{loc:Tr last_entry}" FontSize="12" FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light=#667085, Dark=#94A3B8}" />
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <Label x:Name="LastMoodLabel" FontSize="22" HorizontalOptions="Start" />
+                            <VerticalStackLayout Grid.Column="1">
+                                <Label x:Name="LastTextLabel" FontSize="15" FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light=#1A1A2E, Dark=#EEF2F7}" />
+                                <Label x:Name="LastDateLabel" FontSize="12"
+                                       TextColor="{AppThemeBinding Light=#98A2B3, Dark=#64748B}" />
+                            </VerticalStackLayout>
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+            </VerticalStackLayout>
+        </ScrollView>
+        <controls:FloatingNavBar />
+        <!-- First-run greeting; hides itself so it can never swallow taps -->
+        <controls:WelcomeOverlay x:Name="WelcomeLayer" ZIndex="100" />
+    </Grid>
+</ContentPage>
