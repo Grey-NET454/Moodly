@@ -56,6 +56,8 @@ namespace Moodly_2V.Pages
             {
                 BackgroundColor = Colors.Transparent,
                 SelectionMode = SelectionMode.None,
+                HorizontalOptions = LayoutOptions.Center,
+                MaximumWidthRequest = 1000,
                 // Bottom margin keeps the last card clear of the floating dock.
                 Margin = new Thickness(0, 0, 0, 112),
                 ItemTemplate = new DataTemplate(BuildCard)
@@ -123,16 +125,24 @@ namespace Moodly_2V.Pages
                 ? Loc.Tr("entries_empty_word")
                 : $"{ordered.Count} {Loc.EntriesWord(ordered.Count)}";
 
-            var name = UserService.GetName();
-            _avatar.Content = new Label
+            ImageSource? avatarSource = UserAvatarService.CreateImageSource();
+            if (avatarSource != null)
             {
-                Text = string.IsNullOrWhiteSpace(name) ? Loc.Tr("self_initial") : name.Substring(0, 1).ToUpperInvariant(),
-                TextColor = Colors.White,
-                FontSize = 15,
-                FontAttributes = FontAttributes.Bold,
-                HorizontalTextAlignment = TextAlignment.Center,
-                VerticalTextAlignment = TextAlignment.Center
-            };
+                _avatar.Content = new Image { Source = avatarSource, Aspect = Aspect.AspectFill };
+            }
+            else
+            {
+                var name = UserService.GetName();
+                _avatar.Content = new Label
+                {
+                    Text = string.IsNullOrWhiteSpace(name) ? Loc.Tr("self_initial") : name.Substring(0, 1).ToUpperInvariant(),
+                    TextColor = Colors.White,
+                    FontSize = 15,
+                    FontAttributes = FontAttributes.Bold,
+                    HorizontalTextAlignment = TextAlignment.Center,
+                    VerticalTextAlignment = TextAlignment.Center
+                };
+            }
         }
 
         // ---- item template ----

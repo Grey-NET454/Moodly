@@ -23,16 +23,16 @@
 
         <HorizontalStackLayout Spacing="4" HorizontalOptions="Center" VerticalOptions="Center">
             <ImageButton x:Name="HomeBtn" Source="main_page_btn.png" Clicked="HomeBtn_Clicked"
-                         WidthRequest="60" HeightRequest="60" Aspect="AspectFit"
+                         WidthRequest="48" HeightRequest="48" Aspect="AspectFit"
                          CornerRadius="20" Padding="10" BackgroundColor="{AppThemeBinding Light=#F0EFFF, Dark=#1E2638}" />
             <ImageButton x:Name="EntriesBtn" Source="history_btn.png" Clicked="EntriesBtn_Clicked"
-                         WidthRequest="60" HeightRequest="60" Aspect="AspectFit"
+                         WidthRequest="48" HeightRequest="48" Aspect="AspectFit"
                          CornerRadius="20" Padding="10" BackgroundColor="{AppThemeBinding Light=#F9FAFB, Dark=#121A2B}" />
             <ImageButton x:Name="BotBtn" Source="vizya_bot_btn.png" Clicked="BotBtn_Clicked"
-                         WidthRequest="60" HeightRequest="60" Aspect="AspectFit"
+                         WidthRequest="48" HeightRequest="48" Aspect="AspectFit"
                          CornerRadius="20" Padding="10" BackgroundColor="{AppThemeBinding Light=#F9FAFB, Dark=#121A2B}" />
             <ImageButton x:Name="SettingsBtn" Source="settings_btn.png" Clicked="SettingsBtn_Clicked"
-                         WidthRequest="60" HeightRequest="60" Aspect="AspectFit"
+                         WidthRequest="48" HeightRequest="48" Aspect="AspectFit"
                          CornerRadius="20" Padding="10" BackgroundColor="{AppThemeBinding Light=#F9FAFB, Dark=#121A2B}" />
         </HorizontalStackLayout>
     </Border>

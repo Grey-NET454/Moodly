@@ -1,5 +1,6 @@
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Controls.Shapes;
+using Moodly_2V.Services.Mods;
 
 namespace Moodly_2V.Services
 {
@@ -10,8 +11,8 @@ namespace Moodly_2V.Services
     public static class Theme
     {
         // ---- Palette ----
-        public static readonly Color PageBgLight = Color.FromArgb("#F5F6FB");
-        public static readonly Color PageBgDark = Color.FromArgb("#0B0F19");
+        public static Color PageBgLight => ModColor("background", "#F5F6FB");
+        public static Color PageBgDark => ModColor("background", "#0B0F19");
 
         public static readonly Color CardLight = Color.FromArgb("#FFFFFF");
         public static readonly Color CardDark = Color.FromArgb("#151B2B");
@@ -34,7 +35,7 @@ namespace Moodly_2V.Services
         public static readonly Color ChipLight = Color.FromArgb("#F1F2F8");
         public static readonly Color ChipDark = Color.FromArgb("#1E2638");
 
-        public static readonly Color Accent = Color.FromArgb("#6C63FF");
+        public static Color Accent => ModColor("accent", "#6C63FF");
         public static readonly Color AccentSoftLight = Color.FromArgb("#ECEBFF");
         public static readonly Color AccentSoftDark = Color.FromArgb("#212850");
 
@@ -44,6 +45,12 @@ namespace Moodly_2V.Services
         public const double ContentMaxWidth = 520;
 
         // ---- Helpers ----
+
+        private static Color ModColor(string key, string fallback)
+        {
+            string? value = ModPackageService.GetThemeColor(key);
+            return value == null ? Color.FromArgb(fallback) : Color.FromArgb(value);
+        }
 
         /// <summary>Applies a light/dark color pair to any color property on a bindable object.</summary>
         public static void BindColor(BindableObject target, BindableProperty property, Color light, Color dark)

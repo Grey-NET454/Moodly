@@ -1,18 +1,32 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text.Json;
+using System.Threading.Tasks;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Controls.Shapes;
+using Microsoft.Maui.Storage;
 using Moodly_2V.Services;
 using Moodly_2V.Services.Localization;
+using Moodly_2V.Services.Mods;
+using Moodly_2V.Services.Vizya;
 
 namespace Moodly_2V.Pages
 {
     public class SettingsPage : ContentPage
     {
+        // TODO: замените на реальную страницу доната автора (Boosty, Buy Me a Coffee и т.п.).
+        private const string DonateUrl = "https://www.buymeacoffee.com/moodly";
+
         private readonly Entry _nameEntry;
         private readonly Switch _darkThemeSwitch;
         private readonly Switch _musicSwitch;
         private readonly Switch _animationsSwitch;
         private readonly Border _languageCard;
+        private readonly Border _chatCard;
+        private readonly Border _modsCard;
+        private readonly VerticalStackLayout _modsList;
+        private readonly Border _supportCard;
         private readonly Label _titleLabel;
         private readonly Border _profileCard;
         private readonly Border _appearanceCard;
@@ -53,8 +67,48 @@ namespace Moodly_2V.Pages
             nameButtons.Add(saveBtn, 0, 0);
             nameButtons.Add(clearBtn, 1, 0);
 
+            var avatarPreview = new Image
+            {
+                Source = UserAvatarService.CreateImageSource(),
+                WidthRequest = 56,
+                HeightRequest = 56,
+                Aspect = Aspect.AspectFill
+            };
+            var avatarFrame = new Border
+            {
+                WidthRequest = 56,
+                HeightRequest = 56,
+                Padding = 0,
+                StrokeThickness = 0,
+                StrokeShape = new RoundRectangle { CornerRadius = 28 },
+                Content = avatarPreview
+            };
+
+            var avatarButtons = new HorizontalStackLayout { Spacing = 8 };
+            var selectAvatarButton = Theme.GhostButton(Loc.Tr("avatar_choose"));
+            selectAvatarButton.Clicked += async (_, _) => await SelectAvatarAsync(avatarPreview);
+            var removeAvatarButton = Theme.GhostButton(Loc.Tr("avatar_remove"));
+            removeAvatarButton.Clicked += async (_, _) =>
+            {
+                AudioService.PlayClick();
+                try
+                {
+                    UserAvatarService.ClearAvatar();
+                    RefreshAvatarPreview(avatarPreview);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    await this.DisplayAlert(Loc.Tr("error"), ex.Message, Loc.Tr("ok"));
+                }
+            };
+            avatarButtons.Children.Add(selectAvatarButton);
+            avatarButtons.Children.Add(removeAvatarButton);
+
             var profileBody = new VerticalStackLayout { Spacing = 10 };
             profileBody.Children.Add(Theme.SectionTitle(Loc.Tr("section_profile")));
+            profileBody.Children.Add(avatarFrame);
+            profileBody.Children.Add(Theme.Muted(Loc.Tr("avatar_hint"), 12));
+            profileBody.Children.Add(avatarButtons);
             profileBody.Children.Add(Theme.Field(_nameEntry));
             profileBody.Children.Add(nameButtons);
 
@@ -142,6 +196,40 @@ namespace Moodly_2V.Pages
             languageBody.Children.Add(BuildLanguageRow());
             languageBody.Children.Add(Theme.Muted(Loc.Tr("language_hint"), 12));
 
+            // ---- Chat history ----
+            var clearChatButton = Theme.GhostButton(Loc.Tr("clear_chat"));
+            clearChatButton.HorizontalOptions = LayoutOptions.Start;
+            clearChatButton.Clicked += async (_, _) =>
+            {
+                AudioService.PlayClick();
+                bool confirmed = await this.DisplayAlert(
+                    Loc.Tr("clear_chat_title"),
+                    Loc.Tr("clear_chat_text"),
+                    Loc.Tr("clear"), Loc.Tr("cancel"));
+                if (!confirmed) return;
+
+                VizyaLlmService.ClearDialogueHistory();
+                await this.DisplayAlert(Loc.Tr("done"), Loc.Tr("chat_cleared"), Loc.Tr("ok"));
+            };
+
+            var chatBody = new VerticalStackLayout { Spacing = 10 };
+            chatBody.Children.Add(Theme.SectionTitle(Loc.Tr("section_chat")));
+            chatBody.Children.Add(Theme.Muted(Loc.Tr("chat_hint"), 12));
+            chatBody.Children.Add(clearChatButton);
+
+            // ---- Content mods ----
+            var importModButton = Theme.PrimaryButton(Loc.Tr("mod_add"));
+            importModButton.HorizontalOptions = LayoutOptions.Start;
+            importModButton.Clicked += async (_, _) => await ImportModAsync();
+
+            _modsList = new VerticalStackLayout { Spacing = 8 };
+            var modsBody = new VerticalStackLayout { Spacing = 10 };
+            modsBody.Children.Add(Theme.SectionTitle(Loc.Tr("mods_section")));
+            modsBody.Children.Add(Theme.Muted(Loc.Tr("mods_hint"), 12));
+            modsBody.Children.Add(importModButton);
+            modsBody.Children.Add(_modsList);
+            RefreshModsList();
+
             // ---- Data ----
             var wipeBtn = Theme.DangerButton(Loc.Tr("delete_all_entries"));
             wipeBtn.HorizontalOptions = LayoutOptions.Start;
@@ -173,11 +261,34 @@ namespace Moodly_2V.Pages
             };
             dataBody.Children.Add(exitBtn);
 
+            // ---- Support ----
+            var donateBtn = Theme.PrimaryButton(Loc.Tr("donate_button"));
+            donateBtn.HorizontalOptions = LayoutOptions.Start;
+            donateBtn.Clicked += async (_, _) =>
+            {
+                AudioService.PlayClick();
+                try
+                {
+                    // Opens the author's donation page in the system browser.
+                    await Browser.Default.OpenAsync(DonateUrl, BrowserLaunchMode.SystemPreferred);
+                }
+                catch
+                {
+                    // No browser on this device: at least hand the link over.
+                    await Clipboard.Default.SetTextAsync(DonateUrl);
+                    await this.DisplayAlert(Loc.Tr("error"), Loc.Tr("donate_fallback"), Loc.Tr("ok"));
+                }
+            };
+
+            var supportBody = new VerticalStackLayout { Spacing = 10 };
+            supportBody.Children.Add(Theme.SectionTitle(Loc.Tr("section_support")));
+            supportBody.Children.Add(Theme.Muted(Loc.Tr("donate_hint"), 13));
+            supportBody.Children.Add(donateBtn);
+
             var version = Theme.Faint("Moodly 1.0", 12);
             version.HorizontalTextAlignment = TextAlignment.Center;
             version.Margin = new Thickness(0, 6, 0, 0);
 
-            var stack = new VerticalStackLayout { Padding = new Thickness(20, 16, 20, 126), Spacing = 14 };
             _titleLabel = new Label
             {
                 Text = Loc.Tr("settings_title"),
@@ -185,18 +296,69 @@ namespace Moodly_2V.Pages
                 FontAttributes = FontAttributes.Bold,
                 Margin = new Thickness(0, 0, 0, 2)
             };
-            stack.Children.Add(_titleLabel);
             _profileCard = Theme.Card(profileBody);
             _appearanceCard = Theme.Card(appearanceBody);
             _languageCard = Theme.Card(languageBody);
+            _chatCard = Theme.Card(chatBody);
+            _modsCard = Theme.Card(modsBody);
+            _supportCard = Theme.Card(supportBody);
             _dataCard = Theme.Card(dataBody);
-            stack.Children.Add(_profileCard);
-            stack.Children.Add(_appearanceCard);
-            stack.Children.Add(_languageCard);
-            stack.Children.Add(_dataCard);
-            stack.Children.Add(version);
 
-            var scroll = new ScrollView { Content = stack.Centered() };
+            var contentGrid = new Grid
+            {
+                Padding = new Thickness(20, 16, 20, 126),
+                ColumnSpacing = 14,
+                RowSpacing = 14,
+                HorizontalOptions = LayoutOptions.Center,
+                MaximumWidthRequest = 1100
+            };
+            void ArrangeSettings(double width)
+            {
+                bool wide = width >= 760;
+                if (contentGrid.ColumnDefinitions.Count == (wide ? 2 : 1)) return;
+
+                contentGrid.Children.Clear();
+                contentGrid.RowDefinitions.Clear();
+                contentGrid.ColumnDefinitions.Clear();
+                contentGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Star });
+                if (wide)
+                    contentGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Star });
+
+                void AddRow(View first, View? second = null)
+                {
+                    int row = contentGrid.RowDefinitions.Count;
+                    contentGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                    contentGrid.Add(first, 0, row);
+                    if (second != null)
+                        contentGrid.Add(second, 1, row);
+                }
+
+                AddRow(_titleLabel);
+                Grid.SetColumnSpan(_titleLabel, wide ? 2 : 1);
+                if (wide)
+                {
+                    AddRow(_profileCard, _appearanceCard);
+                    AddRow(_languageCard, _chatCard);
+                    AddRow(_modsCard, _supportCard);
+                }
+                else
+                {
+                    AddRow(_profileCard);
+                    AddRow(_appearanceCard);
+                    AddRow(_languageCard);
+                    AddRow(_chatCard);
+                    AddRow(_modsCard);
+                    AddRow(_supportCard);
+                }
+                AddRow(_dataCard);
+                Grid.SetColumnSpan(_dataCard, wide ? 2 : 1);
+                AddRow(version);
+                Grid.SetColumnSpan(version, wide ? 2 : 1);
+            }
+            contentGrid.SizeChanged += (_, _) => ArrangeSettings(contentGrid.Width);
+            ArrangeSettings(0);
+
+            var scroll = new ScrollView { Content = contentGrid };
 
             // The dock floats over the scrollable content; the area around it stays transparent.
             var shell = new Grid
@@ -226,9 +388,104 @@ namespace Moodly_2V.Pages
                 _nameEntry.Text = UserService.GetName();
             _suppressToggle = false;
 
+            RefreshModsList();
             if (_entrancePlayed) return;
             _entrancePlayed = true;
-            Motion.EnterCascade(new VisualElement[] { _titleLabel, _profileCard, _appearanceCard, _languageCard, _dataCard });
+            Motion.EnterCascade(new VisualElement[] { _titleLabel, _profileCard, _appearanceCard, _languageCard, _chatCard, _modsCard, _supportCard, _dataCard });
+        }
+
+        private async Task SelectAvatarAsync(Image preview)
+        {
+            AudioService.PlayClick();
+            try
+            {
+                FileResult? image = await FilePicker.Default.PickAsync(new PickOptions
+                {
+                    PickerTitle = Loc.Tr("avatar_pick_title"),
+                    FileTypes = FilePickerFileType.Images
+                });
+                if (image == null) return;
+
+                await UserAvatarService.SetAvatarAsync(image);
+                RefreshAvatarPreview(preview);
+            }
+            catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
+            {
+                await this.DisplayAlert(Loc.Tr("error"),
+                    Loc.Tr("avatar_invalid").Replace("{0}", ex.Message), Loc.Tr("ok"));
+            }
+        }
+
+        private static void RefreshAvatarPreview(Image preview)
+        {
+            preview.Source = UserAvatarService.CreateImageSource();
+        }
+
+        private async Task ImportModAsync()
+        {
+            AudioService.PlayClick();
+            try
+            {
+                var packageType = new FilePickerFileType(new Dictionary<DevicePlatform, IEnumerable<string>>
+                {
+                    { DevicePlatform.WinUI, new[] { ".moodlymod" } },
+                    { DevicePlatform.Android, new[] { "application/zip", "application/octet-stream" } },
+                    { DevicePlatform.iOS, new[] { "public.zip-archive", "public.data" } },
+                    { DevicePlatform.MacCatalyst, new[] { "public.zip-archive", "public.data" } }
+                });
+
+                FileResult? file = await FilePicker.Default.PickAsync(new PickOptions
+                {
+                    PickerTitle = Loc.Tr("mod_picker_title"),
+                    FileTypes = packageType
+                });
+                if (file == null) return;
+
+                InstalledMod installed = await ModPackageService.InstallAsync(file);
+                RefreshModsList();
+                await this.DisplayAlert(Loc.Tr("done"),
+                    Loc.Tr("mod_installed").Replace("{0}", installed.Name), Loc.Tr("ok"));
+            }
+            catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or JsonException)
+            {
+                await this.DisplayAlert(Loc.Tr("error"),
+                    Loc.Tr("mod_install_failed").Replace("{0}", ex.Message), Loc.Tr("ok"));
+            }
+        }
+
+        private void RefreshModsList()
+        {
+            _modsList.Children.Clear();
+            foreach (InstalledMod mod in ModPackageService.GetInstalledMods())
+            {
+                var description = new VerticalStackLayout { Spacing = 2 };
+                description.Children.Add(new Label { Text = $"{mod.Name}  v{mod.Version}", FontSize = 14 });
+                var featureNames = new List<string>();
+                foreach (string feature in mod.Features)
+                    featureNames.Add(Loc.Tr($"mod_feature_{feature}"));
+                description.Children.Add(Theme.Muted(string.Join(", ", featureNames), 11));
+
+                var removeButton = Theme.GhostButton(Loc.Tr("mod_remove"));
+                removeButton.Clicked += async (_, _) =>
+                {
+                    bool confirmed = await this.DisplayAlert(
+                        Loc.Tr("mod_remove_title"),
+                        Loc.Tr("mod_remove_text").Replace("{0}", mod.Name),
+                        Loc.Tr("delete"), Loc.Tr("cancel"));
+                    if (!confirmed) return;
+
+                    ModPackageService.Remove(mod.Id);
+                    RefreshModsList();
+                };
+
+                var row = new Grid { ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Star }, new ColumnDefinition { Width = GridLength.Auto } }, ColumnSpacing = 8 };
+                row.Add(description, 0, 0);
+                row.Add(removeButton, 1, 0);
+                _modsList.Children.Add(row);
+            }
+
+            if (_modsList.Children.Count == 0)
+                _modsList.Children.Add(Theme.Faint(Loc.Tr("mods_empty"), 12));
         }
 
         // ---- Language picker ----
@@ -321,5 +578,7 @@ namespace Moodly_2V.Pages
             _nameEntry.Text = value;
             await this.DisplayAlert(Loc.Tr("saved_title"), Loc.TrFormat("hello_user", value), Loc.Tr("ok"));
         }
+
+
     }
 }

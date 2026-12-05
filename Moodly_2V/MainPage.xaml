@@ -7,7 +7,7 @@
     <!-- Content capped at 520 so panels stay neat on wide windows -->
     <Grid x:Name="RootGrid">
         <ScrollView Padding="20,16,20,120">
-            <VerticalStackLayout x:Name="ContentArea" Spacing="16" HorizontalOptions="Center" MaximumWidthRequest="520">
+            <VerticalStackLayout x:Name="ContentArea" Spacing="16" HorizontalOptions="Center" MaximumWidthRequest="720">
 
                 <!-- Header: greeting + avatar -->
                 <Grid x:Name="HeaderRow" ColumnDefinitions="*,Auto" ColumnSpacing="14">
@@ -38,32 +38,31 @@
                                TextColor="{AppThemeBinding Light=#1A1A2E, Dark=#EEF2F7}" />
 
                         <!-- Emoji row -->
-                        <HorizontalStackLayout x:Name="MoodRow" Spacing="8" HorizontalOptions="Center">
-                            <Button Text="😄" Clicked="MoodButton_Clicked" WidthRequest="44" HeightRequest="44" Padding="0"
+                        <FlexLayout x:Name="MoodRow" Direction="Row" Wrap="Wrap" JustifyContent="Center" AlignItems="Center">
+                            <Button Text="😄" Clicked="MoodButton_Clicked" WidthRequest="44" HeightRequest="44" Padding="0" Margin="3"
                                     FontSize="22" CornerRadius="16"
                                     TextColor="{AppThemeBinding Light=#1A1A2E, Dark=#EEF2F7}" />
-                            <Button Text="😁" Clicked="MoodButton_Clicked" WidthRequest="44" HeightRequest="44" Padding="0"
+                            <Button Text="😁" Clicked="MoodButton_Clicked" WidthRequest="44" HeightRequest="44" Padding="0" Margin="3"
                                     FontSize="22" CornerRadius="16"
                                     TextColor="{AppThemeBinding Light=#1A1A2E, Dark=#EEF2F7}" />
-                            <Button Text="🙂" Clicked="MoodButton_Clicked" WidthRequest="44" HeightRequest="44" Padding="0"
+                            <Button Text="🙂" Clicked="MoodButton_Clicked" WidthRequest="44" HeightRequest="44" Padding="0" Margin="3"
                                     FontSize="22" CornerRadius="16"
                                     TextColor="{AppThemeBinding Light=#1A1A2E, Dark=#EEF2F7}" />
-                            <Button Text="😐" Clicked="MoodButton_Clicked" WidthRequest="44" HeightRequest="44" Padding="0"
+                            <Button Text="😐" Clicked="MoodButton_Clicked" WidthRequest="44" HeightRequest="44" Padding="0" Margin="3"
                                     FontSize="22" CornerRadius="16"
                                     TextColor="{AppThemeBinding Light=#1A1A2E, Dark=#EEF2F7}" />
-                            <Button Text="😕" Clicked="MoodButton_Clicked" WidthRequest="44" HeightRequest="44" Padding="0"
+                            <Button Text="😕" Clicked="MoodButton_Clicked" WidthRequest="44" HeightRequest="44" Padding="0" Margin="3"
                                     FontSize="22" CornerRadius="16"
                                     TextColor="{AppThemeBinding Light=#1A1A2E, Dark=#EEF2F7}" />
-                            <Button Text="😔" Clicked="MoodButton_Clicked" WidthRequest="44" HeightRequest="44" Padding="0"
+                            <Button Text="😔" Clicked="MoodButton_Clicked" WidthRequest="44" HeightRequest="44" Padding="0" Margin="3"
                                     FontSize="22" CornerRadius="16"
                                     TextColor="{AppThemeBinding Light=#1A1A2E, Dark=#EEF2F7}" />
-                            <Button Text="😢" Clicked="MoodButton_Clicked" WidthRequest="44" HeightRequest="44" Padding="0"
+                            <Button Text="😢" Clicked="MoodButton_Clicked" WidthRequest="44" HeightRequest="44" Padding="0" Margin="3"
                                     FontSize="22" CornerRadius="16"
                                     TextColor="{AppThemeBinding Light=#1A1A2E, Dark=#EEF2F7}" />
-                            <Button Text="😴" Clicked="MoodButton_Clicked" WidthRequest="44" HeightRequest="44" Padding="0"
-                                    FontSize="22" CornerRadius="16"
+                            <Button Text="😴" Clicked="MoodButton_Clicked" WidthRequest="44" HeightRequest="44" Padding="0" Margin="3"
                                     TextColor="{AppThemeBinding Light=#1A1A2E, Dark=#EEF2F7}" />
-                        </HorizontalStackLayout>
+                        </FlexLayout>
 
                         <!-- Note Editor -->
                         <Border Background="{AppThemeBinding Light=#F4F5FA, Dark=#0F1620}"
