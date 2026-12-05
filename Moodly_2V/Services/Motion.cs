@@ -196,9 +196,9 @@ namespace Moodly_2V.Services
 
         // ---- idle sway ----
 
-        // Frame length for the sway. A 2 pixel drift looks smooth well below 60 fps,
-        // and a repeating dispatcher timer is far cheaper than a compositor animation.
-        const int FloatTickMs = 50;
+        // A short dispatcher interval keeps the sine-wave drift smooth without
+        // running a perpetual compositor animation on Windows.
+        const int FloatTickMs = 20;
 
         /// <summary>
         /// Gentle endless bob plus a fraction of a degree of tilt. Only one element

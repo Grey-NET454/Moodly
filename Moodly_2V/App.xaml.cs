@@ -28,6 +28,14 @@ namespace Moodly_2V
             Services.Motion.Init();
         }
 
+        protected override void OnSleep()
+        {
+            base.OnSleep();
+            // App is going to the background — release the LLM weights so other
+            // apps aren't starved of RAM on low-memory devices.
+            Services.Vizya.VizyaLlmService.Sleep();
+        }
+
         protected override Window CreateWindow(IActivationState? activationState)
         {
             try

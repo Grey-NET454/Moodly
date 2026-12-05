@@ -445,6 +445,161 @@ namespace Moodly_2V.Services.DataBase
             command.ExecuteNonQuery();
         }
 
+        // ---------------- Визя: диалог ----------------
+
+        public static void AddChatMessage(string sessionId, string sender, string text, string? emotion)
+        {
+            Initialize();
+            using var connection = OpenConnection();
+            long userId = GetUserId(connection);
+
+            var command = connection.CreateCommand();
+            command.CommandText = @"
+                INSERT INTO ChatMessages (UserId, SessionId, Sender, MessageText, Emotion, CreatedAt)
+                VALUES (@id, @session, @sender, @text, @emotion, @created);";
+            command.Parameters.AddWithValue("@id", userId);
+            command.Parameters.AddWithValue("@session", sessionId ?? string.Empty);
+            command.Parameters.AddWithValue("@sender", sender == "Visya" ? "Visya" : "User");
+            command.Parameters.AddWithValue("@text", text ?? string.Empty);
+            command.Parameters.AddWithValue("@emotion", (object?)emotion ?? DBNull.Value);
+            command.Parameters.AddWithValue("@created",
+                DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
+            command.ExecuteNonQuery();
+        }
+
+        // История одного диалога в хронологическом порядке (последние limit реплик).
+        public static List<(string Sender, string Text)> GetChatHistory(string sessionId, int limit = 40)
+        {
+            Initialize();
+            var messages = new List<(string, string)>();
+            using var connection = OpenConnection();
+            var command = connection.CreateCommand();
+            command.CommandText = @"
+                SELECT Sender, MessageText FROM (
+                    SELECT Sender, MessageText, CreatedAt
+                    FROM ChatMessages
+                    WHERE SessionId = @session
+                    ORDER BY CreatedAt DESC
+                    LIMIT @limit
+                )
+                ORDER BY CreatedAt ASC;";
+            command.Parameters.AddWithValue("@session", sessionId ?? string.Empty);
+            command.Parameters.AddWithValue("@limit", limit);
+
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+                messages.Add((reader.GetString(0), reader.GetString(1)));
+
+            return messages;
+        }
+
+        public static void ClearChatHistory()
+        {
+            Initialize();
+            using (var connection = OpenConnection())
+            {
+                var command = connection.CreateCommand();
+                command.CommandText = "DELETE FROM ChatMessages;";
+                command.ExecuteNonQuery();
+            }
+
+            // Начинаем чистую беседу с новым идентификатором.
+            SetSetting(SessionIdKey, Guid.NewGuid().ToString("N"));
+        }
+
+        // Последний использованный идентификатор диалога. Нужен, чтобы беседа
+        // продолжалась после перезапуска приложения, а не начиналась заново.
+        public static string GetLastChatSessionId()
+        {
+            Initialize();
+            using var connection = OpenConnection();
+            var command = connection.CreateCommand();
+            command.CommandText = @"
+                SELECT SessionId FROM ChatMessages
+                ORDER BY CreatedAt DESC, MessageId DESC
+                LIMIT 1;";
+            return command.ExecuteScalar() as string ?? string.Empty;
+        }
+
+        private const string SessionIdKey = "VizyaSessionId";
+
+        /// <summary>
+        /// Идентификатор беседы Визи. Он один и тот же между входами на
+        /// страницу и перезапусками приложения: без этого диалог терялся
+        /// при каждом уходе с экрана.
+        /// </summary>
+        public static string GetVizyaSessionId()
+        {
+            var stored = GetSetting(SessionIdKey);
+            if (!string.IsNullOrWhiteSpace(stored)) return stored;
+
+            // Продолжаем последнюю реальную беседу, если она была.
+            var last = GetLastChatSessionId();
+            if (string.IsNullOrWhiteSpace(last))
+                last = Guid.NewGuid().ToString("N");
+
+            SetSetting(SessionIdKey, last);
+            return last;
+        }
+
+        // ---------------- Визя: память ----------------
+
+        // Долгосрочные факты о пользователе; дубликаты по тексту не сохраняются.
+        public static void AddVisyaMemory(string memoryType, string text, int importance = 5)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                return;
+
+            Initialize();
+            using var connection = OpenConnection();
+            long userId = GetUserId(connection);
+
+            var command = connection.CreateCommand();
+            command.CommandText = @"
+                INSERT INTO VisyaMemory (UserId, MemoryType, MemoryText, Importance)
+                SELECT @id, @type, @text, @importance
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM VisyaMemory
+                    WHERE UserId = @id AND MemoryText = @text AND IsActive = 1
+                );";
+            command.Parameters.AddWithValue("@id", userId);
+            command.Parameters.AddWithValue("@type", memoryType ?? "fact");
+            command.Parameters.AddWithValue("@text", text.Trim());
+            command.Parameters.AddWithValue("@importance",
+                Math.Clamp(importance, 1, 10));
+            command.ExecuteNonQuery();
+        }
+
+        public static List<string> GetVisyaMemories(int limit = 6)
+        {
+            Initialize();
+            var memories = new List<string>();
+            using var connection = OpenConnection();
+            var command = connection.CreateCommand();
+            command.CommandText = @"
+                SELECT MemoryText FROM VisyaMemory
+                WHERE IsActive = 1
+                ORDER BY Importance DESC, CreatedAt DESC
+                LIMIT @limit;";
+            command.Parameters.AddWithValue("@limit", limit);
+
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+                memories.Add(reader.GetString(0));
+
+            return memories;
+        }
+
+        public static void ClearVisyaMemories()
+        {
+            Initialize();
+            using var connection = OpenConnection();
+            var command = connection.CreateCommand();
+            command.CommandText = "DELETE FROM VisyaMemory;";
+            command.ExecuteNonQuery();
+        }
+
+
         // Note.Id — это Guid в UI, но в базе строки адресуются числовым MoodId.
         // Сохраняем соответствие, кодируя MoodId в детерминированный Guid,
         // чтобы существующие страницы удаляли запись по известному Id.

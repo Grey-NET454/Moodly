@@ -156,16 +156,57 @@ namespace Moodly_2V.Pages
             _emptyHint.HorizontalTextAlignment = TextAlignment.Center;
             _emptyHint.IsVisible = false;
 
-            var stack = new VerticalStackLayout { Spacing = 14, Padding = new Thickness(20, 16, 20, 126) };
-            stack.Children.Add(_header);
-            stack.Children.Add(_calendarCard);
-            stack.Children.Add(_emptyHint);
-            stack.Children.Add(_summaryCard);
-            stack.Children.Add(_distributionCard);
-            stack.Children.Add(_trendCard);
-            stack.Centered();
+            var responsiveGrid = new Grid
+            {
+                Padding = new Thickness(20, 16, 20, 126),
+                ColumnSpacing = 14,
+                RowSpacing = 14,
+                HorizontalOptions = LayoutOptions.Center,
+                MaximumWidthRequest = 1100
+            };
+            void ArrangeStats(double width)
+            {
+                bool wide = width >= 760;
+                if (responsiveGrid.ColumnDefinitions.Count == (wide ? 2 : 1)) return;
 
-            var scroll = new ScrollView { Content = stack };
+                responsiveGrid.Children.Clear();
+                responsiveGrid.RowDefinitions.Clear();
+                responsiveGrid.ColumnDefinitions.Clear();
+                responsiveGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Star });
+                if (wide)
+                    responsiveGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Star });
+
+                responsiveGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                responsiveGrid.Add(_header, 0, 0);
+                Grid.SetColumnSpan(_header, wide ? 2 : 1);
+                responsiveGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                responsiveGrid.Add(_calendarCard, 0, 1);
+                if (wide)
+                {
+                    responsiveGrid.Add(_summaryCard, 1, 1);
+                    responsiveGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                    responsiveGrid.Add(_emptyHint, 0, 2);
+                    Grid.SetColumnSpan(_emptyHint, 2);
+                    responsiveGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                    responsiveGrid.Add(_distributionCard, 0, 3);
+                    responsiveGrid.Add(_trendCard, 1, 3);
+                }
+                else
+                {
+                    responsiveGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                    responsiveGrid.Add(_emptyHint, 0, 2);
+                    responsiveGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                    responsiveGrid.Add(_summaryCard, 0, 3);
+                    responsiveGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                    responsiveGrid.Add(_distributionCard, 0, 4);
+                    responsiveGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                    responsiveGrid.Add(_trendCard, 0, 5);
+                }
+            }
+            responsiveGrid.SizeChanged += (_, _) => ArrangeStats(responsiveGrid.Width);
+            ArrangeStats(0);
+
+            var scroll = new ScrollView { Content = responsiveGrid };
 
             var shell = new Grid
             {

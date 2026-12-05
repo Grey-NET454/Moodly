@@ -29,6 +29,12 @@ namespace Moodly_2V.Services
 
         public static bool IsMusicPlaying => _musicPlayer?.IsPlaying == true;
 
+        public static async Task StartMusicAsync(Func<string, string> pathResolver)
+        {
+            if (_switching || IsMusicPlaying) return;
+            await PlayNextTrackAsync(pathResolver);
+        }
+
         public static void StopMusic()
         {
             if (_musicPlayer == null) return;

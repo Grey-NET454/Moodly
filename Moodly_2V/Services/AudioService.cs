@@ -39,8 +39,13 @@ namespace Moodly_2V.Services
 
         public static async Task StartMusicAsync()
         {
-            if (!IsMusicOn || _switching || IsMusicPlaying) return;
+            if (!IsMusicOn) return;
+#if WINDOWS
+            if (_switching || IsMusicPlaying) return;
             await PlayNextTrackAsync();
+#else
+            await PluginAudio.StartMusicAsync(ResolveAsset);
+#endif
         }
 
         public static void StopMusic()

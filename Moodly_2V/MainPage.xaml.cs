@@ -74,6 +74,11 @@ namespace Moodly_2V
 
             var name = UserService.GetName();
             AvatarLetter.Text = string.IsNullOrWhiteSpace(name) ? "M" : name.Substring(0, 1).ToUpperInvariant();
+
+            ImageSource? avatar = UserAvatarService.CreateImageSource();
+            AvatarBorder.Content = avatar == null
+                ? AvatarLetter
+                : new Image { Source = avatar, Aspect = Aspect.AspectFill };
         }
 
         private void MoodButton_Clicked(object sender, EventArgs e)
